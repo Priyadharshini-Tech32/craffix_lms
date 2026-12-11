@@ -2,6 +2,9 @@
   "name": "craffix-lms",
   "version": "3.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "description": "Craffix LMS - Full MERN Stack (MongoDB, Express, React, Node.js) Learning Management System",
   "type": "module",
   "main": "server/index.js",

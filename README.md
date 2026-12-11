@@ -24,3 +24,14 @@ Getting Started
 4. Start the frontend and backend:
    npm run dev
 5. Open http://localhost:5000 in your browser (and inspect your `open_lms` database in MongoDB Compass or Atlas).
+
+## Render deployment
+
+The repository includes `render.yaml` for a Node web service named `craffix-lms`.
+
+1. Create a MongoDB Atlas cluster and database user.
+2. Add `0.0.0.0/0` to the Atlas Network Access allowlist (or the Render IP allowlist for a paid Atlas deployment).
+3. Set `MONGODB_URI` in the Render service environment to the Atlas connection string, for example:
+   `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/open_lms?retryWrites=true&w=majority`
+4. Use `npm ci && npm run build` as the build command and `npm start` as the start command.
+5. Keep `NODE_ENV=production`.

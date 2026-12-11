@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
 
 import { initDb, getScopedStateForUser } from './db.js';
 import { User } from './models/User.js';
@@ -79,7 +80,10 @@ app.use('/api/uploads', requireAuth, express.static(UPLOADS_DIR, { maxAge: '7d' 
 
 // Health check (minimal response without internal stack details)
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+  if (mongoose.connection.readyState !== 1) {
+    return res.json({ ok: false, database: 'disconnected' });
+  }
+  res.json({ ok: true, database: 'connected' });
 });
 
 // Synchronized LMS state endpoint
@@ -124,14 +128,30 @@ app.use((err, _req, res, _next) => {
   res.status(status).json({ error: message });
 });
 
-// Connect to MongoDB, seed initial data if needed, and start HTTP server
-initDb()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server listening on http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
+app.listen(PORT, () => {
+  console.log(`Server listening on http://localhost:${PORT}`);
+});
+
+// Initialize MongoDB after the HTTP listener starts. Retrying keeps transient
+// Render/Atlas connection failures from terminating the entire process.
+let databaseReady = false;
+let databaseRetryTimer = null;
+
+async function startDatabase() {
+  if (databaseReady) return;
+
+  try {
+    await initDb();
+    databaseReady = true;
+    if (databaseRetryTimer) {
+      clearInterval(databaseRetryTimer);
+      databaseRetryTimer = null;
+    }
+    console.log('Database initialization complete.');
+  } catch (err) {
     console.error('Database initialization failed:', err.message);
-    process.exit(1);
-  });
+  }
+}
+
+startDatabase();
+databaseRetryTimer = setInterval(startDatabase, 30000);
