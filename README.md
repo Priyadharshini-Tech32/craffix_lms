@@ -19,7 +19,7 @@ Getting Started
    npm install
 2. Configure `.env` (already pre-configured for local MongoDB Compass):
    - Local MongoDB (Compass): `MONGODB_URI=mongodb://127.0.0.1:27017/open_lms`
-   - MongoDB Atlas: replace `MONGODB_URI` in `.env` with your `mongodb+srv://...` connection string.
+   - MongoDB Atlas: replace `MONGODB_URI` in `.env` with the non-SRV or SRV connection string copied from Atlas. Add `/open_lms` before the query options.
 3. Ensure MongoDB is running locally (if using Compass) or your Atlas cluster is reachable. On first startup (or by running `npm run seed`), existing data from `data/db.json` is automatically imported into MongoDB.
 4. Start the frontend and backend:
    npm run dev
@@ -32,6 +32,6 @@ The repository includes `render.yaml` for a Node web service named `craffix-lms`
 1. Create a MongoDB Atlas cluster and database user.
 2. Add `0.0.0.0/0` to the Atlas Network Access allowlist (or the Render IP allowlist for a paid Atlas deployment).
 3. Set `MONGODB_URI` in the Render service environment to the Atlas connection string, for example:
-   `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/open_lms?retryWrites=true&w=majority`
-4. Use `npm ci && npm run build` as the build command and `npm start` as the start command.
+   `mongodb://<username>:<password>@host1:27017,host2:27017,host3:27017/open_lms?ssl=true&replicaSet=<replicaSet>&authSource=admin`
+4. Use `npm ci --include=dev && npm run build` as the build command and `npm start` as the start command.
 5. Keep `NODE_ENV=production`.
