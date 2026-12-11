@@ -1,17 +1,41 @@
 {
   "name": "craffix-lms",
-  "version": "1.0.0",
-  "description": "Craffix LMS - Modern Zero-Dependency Learning Management System",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Craffix LMS - Full MERN Stack (MongoDB, Express, React, Node.js) Learning Management System",
   "type": "module",
-  "main": "server.js",
+  "main": "server/index.js",
   "scripts": {
-    "start": "node server.js"
+    "dev": "concurrently -n API,WEB -c blue,magenta \"node server/index.js --api-port=5001\" \"vite\"",
+    "dev:server": "node server/index.js --api-port=5001",
+    "dev:client": "vite",
+    "seed": "node server/seed.js",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.5",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "jspdf": "^2.5.2",
+    "mongoose": "^9.13.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "vite": "^6.0.0"
   },
   "keywords": [
     "lms",
     "learning-management-system",
-    "education",
-    "vanilla-js"
+    "react",
+    "nodejs",
+    "express"
   ],
   "author": "Craffix Web Technologies",
   "license": "ISC"

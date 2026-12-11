@@ -1,34 +1,26 @@
-# Craffix LMS
+Craffix LMS (MERN Stack)
 
-A lightweight, zero-dependency Learning Management System built with vanilla web standards (HTML, CSS, and JavaScript) and a basic Node.js static server. It skips heavy database configurations and build steps—using `localStorage` for persistence—so you can clone and run it locally in seconds.
+Craffix LMS is a full-stack Learning Management System built on the MERN stack (MongoDB, Express, React, Node.js). It brings administrators, mentors, and students together in one platform for online learning, assessments, webinars, and career opportunities.
 
----
+Features
+- Administrators: Manage users, courses, learning materials, webinar payment proofs, certificate requests, and internship applications.
+- Mentors: Create courses, lessons, quizzes, and exams; grade assignments; participate in discussions; and host webinars.
+- Students: Enroll in courses, complete lessons and assessments, submit assignments, join webinars, apply for internships, and download certificates.
 
-## Features
+Technology (MERN Stack)
+- Database: MongoDB with Mongoose ODM (works with local MongoDB Compass and MongoDB Atlas)
+- Backend: Node.js and Express
+- Frontend: React 18 and Vite
+- Authentication: HTTP-only JWT cookies and bcryptjs
+- Storage: MongoDB collections (`users`, `courses`, `enrollments`, `certificaterequests`, `webinars`, `internships`, `notificationreads`) with disk-based file uploads
 
-### Admins
-* **Dashboard:** Monitor active enrollments, course metrics, and overall platform activity.
-* **User Management:** Add and manage Mentor and Student accounts.
-* **Approval Queue:** Review new course submissions and approve student certificate requests.
-* **Announcements:** Broadcast platform-wide alerts to all users.
-
-### Mentors
-* **Course Studio:** Build, edit, and organize course modules and learning materials.
-* **Grading:** Review student assignment submissions, leave feedback, and update statuses.
-* **Analytics:** Track student attendance, completion rates, and course milestones.
-* **Live Sessions:** Schedule and host webinars or workshops.
-
-### Students
-* **Course Catalog:** Browse programs, enroll in one click, and work through lesson modules.
-* **Progress Tracking:** Step through lessons and submit assignments.
-* **Opportunities:** View upcoming webinars and browse internship listings.
-* **Certificates:** Request and download personalized PDF certificates upon course completion.
-
----
-
-## Quick Start
-
-1. **Open the project** in your editor (e.g., VS Code).
-2. **Start the server** from the project root:
-   ```bash
-   npm start
+Getting Started
+1. Install dependencies:
+   npm install
+2. Configure `.env` (already pre-configured for local MongoDB Compass):
+   - Local MongoDB (Compass): `MONGODB_URI=mongodb://127.0.0.1:27017/open_lms`
+   - MongoDB Atlas: replace `MONGODB_URI` in `.env` with your `mongodb+srv://...` connection string.
+3. Ensure MongoDB is running locally (if using Compass) or your Atlas cluster is reachable. On first startup (or by running `npm run seed`), existing data from `data/db.json` is automatically imported into MongoDB.
+4. Start the frontend and backend:
+   npm run dev
+5. Open http://localhost:5000 in your browser (and inspect your `open_lms` database in MongoDB Compass or Atlas).
