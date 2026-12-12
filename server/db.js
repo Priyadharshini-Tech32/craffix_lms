@@ -10,7 +10,8 @@ import { CertificateRequest } from './models/CertificateRequest.js';
 import { Webinar } from './models/Webinar.js';
 import { Internship } from './models/Internship.js';
 import { NotificationRead } from './models/NotificationRead.js';
-import { persistDataUrl } from './utils/uploads.js';
+import { Upload } from './models/Upload.js';
+import { persistDataUrl, UPLOADS_DIR, EXT_TO_MIME } from './utils/uploads.js';
 import { getCourseAssessmentQuestions } from '../shared/lms.js';
 
 export { getCourseAssessmentQuestions };
@@ -76,11 +77,40 @@ export async function ensureSeeded() {
 }
 
 /**
+ * Ensures any seed/static upload files in server/uploads are synced into MongoDB's
+ * uploads collection so they are available across restarts and ephemeral deployments.
+ */
+export async function syncLocalUploadsToMongo() {
+  try {
+    const files = await fs.readdir(UPLOADS_DIR);
+    for (const fileName of files) {
+      if (fileName.startsWith('.')) continue;
+      const fullPath = path.join(UPLOADS_DIR, fileName);
+      const stat = await fs.stat(fullPath);
+      if (!stat.isFile()) continue;
+
+      const exists = await Upload.exists({ filename: fileName });
+      if (!exists) {
+        const ext = path.extname(fileName).toLowerCase();
+        const contentType = EXT_TO_MIME[ext] || 'application/octet-stream';
+        const data = await fs.readFile(fullPath);
+        await Upload.create({ filename: fileName, contentType, data });
+      }
+    }
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.warn('Could not sync local uploads to MongoDB:', err.message);
+    }
+  }
+}
+
+/**
  * Initializes the MongoDB connection and ensures initial seed data exists.
  */
 export async function initDb() {
   await connectMongo();
   await ensureSeeded();
+  await syncLocalUploadsToMongo();
 }
 
 /**

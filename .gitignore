@@ -2,7 +2,12 @@ node_modules/
 dist/
 data/
 server/data/db.json
-server/uploads/
+server/uploads/*
+!server/uploads/material_1796832741808_pjpkh.pdf
+!server/uploads/material_1796832858625_h3plq.pdf
+!server/uploads/qr_1796832635790_e0kkw.png
+!server/uploads/receipt_1796832959825_81utv.png
+!server/uploads/resume_1796885095955_1rzjy.pdf
 .env
 .DS_Store
 *.log

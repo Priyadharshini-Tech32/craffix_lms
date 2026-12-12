@@ -11,7 +11,7 @@ import { initDb, getScopedStateForUser } from './db.js';
 import { User } from './models/User.js';
 import { Upload } from './models/Upload.js';
 import { requireAuth } from './middleware/auth.js';
-import { UPLOADS_DIR } from './utils/uploads.js';
+import { UPLOADS_DIR, EXT_TO_MIME } from './utils/uploads.js';
 
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
@@ -64,19 +64,36 @@ app.use((req, res, next) => {
 // Serve persisted user uploads to authenticated sessions only
 app.get('/api/uploads/:filename', requireAuth, async (req, res, next) => {
   try {
-    const fileDoc = await Upload.findOne({ filename: req.params.filename }).lean();
+    const safeFile = path.basename(req.params.filename || '');
+    if (!safeFile) return res.status(404).json({ error: 'File not found.' });
+
+    const isDownload = req.query?.download === '1';
+    const rawName = String(req.query?.name || safeFile).replace(/["\r\n]/g, '_');
+    const disposition = `${isDownload ? 'attachment' : 'inline'}; filename="${path.basename(rawName)}"`;
+
+    const fileDoc = await Upload.findOne({ filename: safeFile }).lean();
     if (fileDoc?.data) {
       const buf = Buffer.isBuffer(fileDoc.data) ? fileDoc.data : Buffer.from(fileDoc.data.buffer || fileDoc.data);
       res.setHeader('Content-Type', fileDoc.contentType || 'application/octet-stream');
+      res.setHeader('Content-Disposition', disposition);
       res.setHeader('Cache-Control', 'private, max-age=604800');
       return res.send(buf);
     }
-    next();
+
+    const diskPath = path.join(UPLOADS_DIR, safeFile);
+    if (fs.existsSync(diskPath)) {
+      const ext = path.extname(safeFile).toLowerCase();
+      res.setHeader('Content-Type', EXT_TO_MIME[ext] || 'application/octet-stream');
+      res.setHeader('Content-Disposition', disposition);
+      res.setHeader('Cache-Control', 'private, max-age=604800');
+      return res.sendFile(diskPath);
+    }
+
+    return res.status(404).json({ error: 'Uploaded file not found.' });
   } catch (err) {
     next(err);
   }
 });
-app.use('/api/uploads', requireAuth, express.static(UPLOADS_DIR, { maxAge: '7d' }));
 
 // Health check (minimal response without internal stack details)
 app.get('/api/health', (_req, res) => {

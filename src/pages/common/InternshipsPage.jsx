@@ -267,9 +267,12 @@ export function InternshipsPage() {
     if (!a) return;
 
     if (a.resumeData && (a.resumeData.startsWith('data:') || a.resumeData.startsWith('/api/uploads/'))) {
+      const cleanName = a.resumeName || `${(a.name || 'Candidate').replace(/\s+/g, '_')}_Resume.pdf`;
       const link = document.createElement('a');
-      link.href = a.resumeData;
-      link.download = a.resumeName || `${(a.name || 'Candidate').replace(/\s+/g, '_')}_Resume.pdf`;
+      link.href = a.resumeData.startsWith('/api/uploads/')
+        ? `${a.resumeData}${a.resumeData.includes('?') ? '&' : '?'}download=1&name=${encodeURIComponent(cleanName)}`
+        : a.resumeData;
+      link.download = cleanName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

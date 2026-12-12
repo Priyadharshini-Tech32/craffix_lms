@@ -8,13 +8,19 @@ import { IconCheck, IconLock } from '../../utils/icons';
 
 function downloadMaterialPdf(pdfData, filename) {
   if (!pdfData) return;
+  const cleanName = filename || 'Module_Document.pdf';
   const link = document.createElement('a');
-  link.href = pdfData;
-  link.download = filename || 'Module_Document.pdf';
-  if (!pdfData.startsWith('data:')) {
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+  if (pdfData.startsWith('/api/uploads/')) {
+    const sep = pdfData.includes('?') ? '&' : '?';
+    link.href = `${pdfData}${sep}download=1&name=${encodeURIComponent(cleanName)}`;
+  } else {
+    link.href = pdfData;
+    if (!pdfData.startsWith('data:')) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
   }
+  link.download = cleanName;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -175,7 +181,7 @@ export function CoursePlayerPage({ courseId }) {
     setShowFinalQuiz(false);
     if (res.passed) {
       showAlert(
-        `Congratulations! You scored ${res.scorePct}% (Passed). Your verified Craffix completion certificate has been issued!`,
+        `Congratulations! You scored ${res.scorePct}% (Passed). Your certificate request has been submitted for Faculty Mentor and Admin approval!`,
         'success'
       );
     } else {
@@ -515,7 +521,7 @@ export function CoursePlayerPage({ courseId }) {
                 <div>
                   <strong style={{ color: '#059669', fontSize: 14.5 }}>All Modules Completed — Final Exam Unlocked!</strong>
                   <p style={{ fontSize: 12.5, color: '#047857', margin: '3px 0 0' }}>
-                    Score 50% or higher to automatically generate and issue your verified Craffix certificate of completion.
+                    Score 50% or higher to submit your certificate request for Mentor and Admin approval.
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -530,7 +536,7 @@ export function CoursePlayerPage({ courseId }) {
                       className="btn btn-secondary btn-sm"
                       onClick={() => navigateTo('Certificates', null, true)}
                     >
-                      View Certificate &#8599;
+                      View Certificate Status &#8599;
                     </button>
                   )}
                 </div>
@@ -679,14 +685,14 @@ export function CoursePlayerPage({ courseId }) {
               Cancel
             </button>
             <button type="submit" form="mcq-form" className="btn btn-sm">
-              Submit Assessment &amp; Issue Certificate
+              Submit Final Assessment
             </button>
           </>
         }
       >
         <form id="mcq-form" onSubmit={handleGradeFinalAssessment}>
           <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '12px 16px', borderRadius: 8, marginBottom: 16, fontSize: 13, color: '#1E40AF' }}>
-            Answer the multiple-choice questions below. <strong>Pass mark is 50%</strong>. Achieving &ge; 50% will immediately issue your Craffix completion certificate.
+            Answer the multiple-choice questions below. <strong>Pass mark is 50%</strong>. Achieving &ge; 50% will submit your completion certificate for Mentor and Admin approval.
           </div>
           <div className="quiz-box">
             {finalQuestions.map((q, qIdx) => (

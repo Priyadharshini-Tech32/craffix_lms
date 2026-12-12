@@ -116,6 +116,9 @@ router.post('/:id/materials', requireAuth, requireRole('mentor', 'admin'), async
     const user = await User.findOne({ email: req.auth.email }).lean();
     const c = await Course.findOne({ id: req.params.id });
     if (!c) return res.status(404).json({ error: 'Course not found.' });
+    if (user.role === 'mentor' && c.mentorId !== user.email) {
+      return res.status(403).json({ error: 'You can only modify your own courses.' });
+    }
 
     const { moduleNumber, title, type, content, link, pdfLink, pdfData, pdfName, pdfSize } = req.body || {};
     let cleanLink = (link || '').trim();
@@ -139,6 +142,7 @@ router.post('/:id/materials', requireAuth, requireRole('mentor', 'admin'), async
       pdfSize: pdfSize || '',
       assessment: { passMark: 50, questions: [] },
       status: 'pending',
+      createdAt: new Date().toISOString().split('T')[0],
     });
     c.materials.sort((a, b) => (a.moduleNumber || 0) - (b.moduleNumber || 0));
     await c.save();
@@ -260,6 +264,9 @@ router.post('/:id/assignments', requireAuth, requireRole('mentor', 'admin'), asy
     const user = await User.findOne({ email: req.auth.email }).lean();
     const c = await Course.findOne({ id: req.params.id });
     if (!c) return res.status(404).json({ error: 'Course not found.' });
+    if (user.role === 'mentor' && c.mentorId !== user.email) {
+      return res.status(403).json({ error: 'You can only modify your own courses.' });
+    }
     if (!c.assignments) c.assignments = [];
     c.assignments.push({
       id: 'asg_' + Date.now(),
@@ -295,6 +302,9 @@ router.post('/:id/questions', requireAuth, requireRole('mentor', 'admin'), async
     const user = await User.findOne({ email: req.auth.email }).lean();
     const c = await Course.findOne({ id: req.params.id });
     if (!c) return res.status(404).json({ error: 'Course not found.' });
+    if (user.role === 'mentor' && c.mentorId !== user.email) {
+      return res.status(403).json({ error: 'You can only modify your own courses.' });
+    }
     if (!c.assessment) c.assessment = { passMark: 50, questions: [] };
     if (!c.assessment.questions) c.assessment.questions = [];
     c.assessment.questions.push({
@@ -579,17 +589,19 @@ router.post('/:id/final-assessment', requireAuth, requireRole('student'), async 
           courseTitle: c.title,
           score: scorePct,
           passMark: 50,
-          status: 'issued',
+          status: 'pending_mentor',
           requestedAt: today,
-          issuedAt: today,
-          mentorApprovedAt: today,
-          adminApprovedAt: today,
+          issuedAt: '',
+          mentorApprovedAt: '',
+          adminApprovedAt: '',
           certId: 'CRX-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000),
         });
+      } else if (cert.status === 'issued') {
+        cert.score = Math.max(cert.score || 0, scorePct);
+        await cert.save();
       } else {
         cert.score = scorePct;
-        cert.status = 'issued';
-        cert.issuedAt = today;
+        cert.requestedAt = today;
         await cert.save();
       }
     }

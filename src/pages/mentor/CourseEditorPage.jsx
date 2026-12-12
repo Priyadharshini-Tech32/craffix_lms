@@ -89,8 +89,8 @@ export function CourseEditorPage({ courseId }) {
       e.target.value = '';
       return;
     }
-    if (file.size > 25 * 1024 * 1024) {
-      window.alert('PDF document exceeds the 25MB limit. Please upload a smaller PDF.');
+    if (file.size > 15 * 1024 * 1024) {
+      window.alert('PDF document exceeds the 15MB limit. Please upload a smaller PDF.');
       e.target.value = '';
       return;
     }
@@ -627,7 +627,7 @@ export function CourseEditorPage({ courseId }) {
                     {matForm.pdfData || matForm.pdfName ? `Attached: ${matForm.pdfName || 'PDF Document'}` : 'Click to Upload PDF Document'}
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4 }}>
-                    Accepted format: PDF (.pdf) &middot; Max file size: 25MB
+                    Accepted format: PDF (.pdf) &middot; Max file size: 15MB
                   </div>
                   <input ref={pdfInputRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }} onChange={handlePdfSelect} />
                   {matForm.pdfData && (

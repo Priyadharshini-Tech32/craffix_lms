@@ -188,7 +188,7 @@ export function CertificatesPage() {
                       <CertBadge status={cert.status} />
                     </td>
                     <td className="text-center">
-                      <code>{cert.certId || 'CRX-PENDING'}</code>
+                      <code>{cert.status === 'issued' ? cert.certId || 'CRX-ISSUED' : 'PENDING'}</code>
                     </td>
                     <td className="text-right">
                       {cert.status === 'issued' ? (
