@@ -2,6 +2,10 @@ Craffix LMS (MERN Stack)
 
 Craffix LMS is a full-stack Learning Management System built on the MERN stack (MongoDB, Express, React, Node.js). It brings administrators, mentors, and students together in one platform for online learning, assessments, webinars, and career opportunities.
 
+## Live Deployment
+- Frontend (Vercel): https://craffix-lms.vercel.app/
+- Backend API (Render): https://craffix-lms.onrender.com/
+
 Features
 - Administrators: Manage users, courses, learning materials, webinar payment proofs, certificate requests, and internship applications.
 - Mentors: Create courses, lessons, quizzes, and exams; grade assignments; participate in discussions; and host webinars.
@@ -25,9 +29,10 @@ Getting Started
    npm run dev
 5. Open http://localhost:5000 in your browser (and inspect your `open_lms` database in MongoDB Compass or Atlas).
 
-## Render deployment
+## Deployment (Vercel & Render)
 
-The repository includes `render.yaml` for a Node web service named `craffix-lms`.
+- **Frontend (Vercel):** Deployed at https://craffix-lms.vercel.app/ (`vercel.json` proxies `/api/:path*` requests to the Render backend).
+- **Backend (Render):** Deployed at https://craffix-lms.onrender.com/ using `render.yaml` for a Node web service named `craffix-lms`.
 
 1. Create a MongoDB Atlas cluster and database user.
 2. Add `0.0.0.0/0` to the Atlas Network Access allowlist (or the Render IP allowlist for a paid Atlas deployment).
