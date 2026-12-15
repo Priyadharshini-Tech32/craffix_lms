@@ -32,43 +32,7 @@ router.post('/', requireAuth, requireRole('mentor', 'admin'), async (req, res, n
       discussions: [],
       assessment: {
         passMark: 50,
-        questions: [
-          {
-            q: `What is the core principle taught in ${title}?`,
-            options: [
-              'Modular architecture, clean standards, and systematic validation',
-              'Skipping validation and documentation',
-              'Hardcoding secrets in repositories',
-              'Avoiding automated testing',
-            ],
-            answer: 0,
-          },
-          {
-            q: 'Which practice ensures software scalability and maintainability?',
-            options: [
-              'Clean separation of concerns and reusable components',
-              'Mixing presentation and data layers completely',
-              'Disabling API authentication',
-              'Omitting error handling',
-            ],
-            answer: 0,
-          },
-          {
-            q: 'What is the required pass mark for this final certification assessment?',
-            options: ['30%', '40%', '50%', '80%'],
-            answer: 2,
-          },
-          {
-            q: 'When does the final assessment unlock for students?',
-            options: [
-              'Only after all course learning modules are completed',
-              'Before viewing any learning modules',
-              'Immediately upon course creation',
-              'Without opening any modules',
-            ],
-            answer: 0,
-          },
-        ],
+        questions: [],
       },
     });
     res.status(201).json({ state: await getScopedStateForUser(user) });
@@ -334,21 +298,32 @@ router.delete('/:id/questions/:qIdx', requireAuth, requireRole('mentor', 'admin'
   }
 });
 
+function formatDiscussionTimestamp() {
+  return new Date().toISOString().replace('T', ' ').substring(0, 16);
+}
+
+function canModifyDiscussionEntry(entry, user) {
+  return entry.authorEmail === user.email || user.role === 'mentor' || user.role === 'admin';
+}
+
 // Discussions CRUD
 router.post('/:id/discussions', requireAuth, async (req, res, next) => {
   try {
     const user = await User.findOne({ email: req.auth.email }).lean();
     const c = await Course.findOne({ id: req.params.id });
     if (!c) return res.status(404).json({ error: 'Course not found.' });
+    const content = (req.body?.content || '').trim();
+    if (!content) return res.status(400).json({ error: 'Message content is required.' });
     if (!c.discussions) c.discussions = [];
     c.discussions.push({
-      id: 'disc_' + Date.now(),
+      id: 'disc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       authorEmail: user.email,
       authorName: user.name,
       authorRole: user.role,
-      content: (req.body?.content || '').trim(),
-      createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      content,
+      createdAt: formatDiscussionTimestamp(),
       updatedAt: null,
+      replies: [],
     });
     await c.save();
     res.status(201).json({ state: await getScopedStateForUser(user) });
@@ -363,11 +338,14 @@ router.put('/:id/discussions/:dId', requireAuth, async (req, res, next) => {
     const c = await Course.findOne({ id: req.params.id });
     const post = c?.discussions?.find((d) => d.id === req.params.dId);
     if (!post) return res.status(404).json({ error: 'Discussion post not found.' });
-    if (post.authorEmail !== user.email && user.role !== 'mentor' && user.role !== 'admin') {
+    if (!canModifyDiscussionEntry(post, user)) {
       return res.status(403).json({ error: 'Permission denied.' });
     }
-    post.content = (req.body?.content || '').trim();
-    post.updatedAt = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const content = (req.body?.content || '').trim();
+    if (!content) return res.status(400).json({ error: 'Message content is required.' });
+    post.content = content;
+    post.updatedAt = formatDiscussionTimestamp();
+    c.markModified('discussions');
     await c.save();
     res.json({ state: await getScopedStateForUser(user) });
   } catch (err) {
@@ -380,13 +358,81 @@ router.delete('/:id/discussions/:dId', requireAuth, async (req, res, next) => {
     const user = await User.findOne({ email: req.auth.email }).lean();
     const c = await Course.findOne({ id: req.params.id });
     const post = c?.discussions?.find((d) => d.id === req.params.dId);
-    if (post && post.authorEmail !== user.email && user.role !== 'mentor' && user.role !== 'admin') {
+    if (post && !canModifyDiscussionEntry(post, user)) {
       return res.status(403).json({ error: 'Permission denied.' });
     }
     if (c) {
       c.discussions = (c.discussions || []).filter((d) => d.id !== req.params.dId);
       await c.save();
     }
+    res.json({ state: await getScopedStateForUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Discussion Replies CRUD
+router.post('/:id/discussions/:dId/replies', requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findOne({ email: req.auth.email }).lean();
+    const c = await Course.findOne({ id: req.params.id });
+    const post = c?.discussions?.find((d) => d.id === req.params.dId);
+    if (!post) return res.status(404).json({ error: 'Discussion post not found.' });
+    const content = (req.body?.content || '').trim();
+    if (!content) return res.status(400).json({ error: 'Reply content is required.' });
+    if (!Array.isArray(post.replies)) post.replies = [];
+    post.replies.push({
+      id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      authorEmail: user.email,
+      authorName: user.name,
+      authorRole: user.role,
+      content,
+      createdAt: formatDiscussionTimestamp(),
+      updatedAt: null,
+    });
+    c.markModified('discussions');
+    await c.save();
+    res.status(201).json({ state: await getScopedStateForUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/:id/discussions/:dId/replies/:rId', requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findOne({ email: req.auth.email }).lean();
+    const c = await Course.findOne({ id: req.params.id });
+    const post = c?.discussions?.find((d) => d.id === req.params.dId);
+    const reply = post?.replies?.find((r) => r.id === req.params.rId);
+    if (!reply) return res.status(404).json({ error: 'Discussion reply not found.' });
+    if (!canModifyDiscussionEntry(reply, user)) {
+      return res.status(403).json({ error: 'Permission denied.' });
+    }
+    const content = (req.body?.content || '').trim();
+    if (!content) return res.status(400).json({ error: 'Reply content is required.' });
+    reply.content = content;
+    reply.updatedAt = formatDiscussionTimestamp();
+    c.markModified('discussions');
+    await c.save();
+    res.json({ state: await getScopedStateForUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id/discussions/:dId/replies/:rId', requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findOne({ email: req.auth.email }).lean();
+    const c = await Course.findOne({ id: req.params.id });
+    const post = c?.discussions?.find((d) => d.id === req.params.dId);
+    const reply = post?.replies?.find((r) => r.id === req.params.rId);
+    if (!reply) return res.status(404).json({ error: 'Discussion reply not found.' });
+    if (!canModifyDiscussionEntry(reply, user)) {
+      return res.status(403).json({ error: 'Permission denied.' });
+    }
+    post.replies = (post.replies || []).filter((r) => r.id !== req.params.rId);
+    c.markModified('discussions');
+    await c.save();
     res.json({ state: await getScopedStateForUser(user) });
   } catch (err) {
     next(err);
@@ -565,6 +611,9 @@ router.post('/:id/final-assessment', requireAuth, requireRole('student'), async 
     }
 
     const questions = getCourseAssessmentQuestions(c);
+    if (!questions.length) {
+      return res.status(400).json({ error: 'No final assessment questions have been added for this course yet.' });
+    }
     const answers = req.body?.answers || {};
     let correct = 0;
     questions.forEach((q, idx) => {

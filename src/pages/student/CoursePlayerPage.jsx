@@ -168,6 +168,10 @@ export function CoursePlayerPage({ courseId }) {
       showAlert('Assessment Locked: You must complete all course modules before the final assessment will open.', 'danger');
       return;
     }
+    if (!finalQuestions.length) {
+      showAlert('No final assessment questions have been added by the mentor yet.', 'warning');
+      return;
+    }
     setFinalAnswers({});
     setShowFinalQuiz(true);
   };
@@ -514,6 +518,13 @@ export function CoursePlayerPage({ courseId }) {
                 <div style={{ fontWeight: 700, fontSize: 14.5 }}>Assessment Locked: Modules Incomplete</div>
                 <p style={{ fontSize: 12.5, margin: '6px 0 0', color: '#B45309' }}>
                   You have completed {completedCount} of {approvedMats.length} modules. All modules must be viewed and completed before the final assessment can be opened.
+                </p>
+              </div>
+            ) : finalQuestions.length === 0 ? (
+              <div style={{ background: '#F8FAFC', border: '1px dashed var(--line)', padding: 20, borderRadius: 8, textAlign: 'center', color: 'var(--text-muted)', marginTop: 10 }}>
+                <div style={{ fontWeight: 700, fontSize: 14.5, color: '#0F172A' }}>All Modules Completed — Final Assessment Not Configured Yet</div>
+                <p style={{ fontSize: 12.5, margin: '6px 0 0' }}>
+                  The course mentor has not added any MCQ questions to the final assessment yet.
                 </p>
               </div>
             ) : (

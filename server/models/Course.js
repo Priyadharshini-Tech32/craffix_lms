@@ -48,6 +48,19 @@ const assignmentSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const discussionReplySchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    authorEmail: { type: String, required: true },
+    authorName: { type: String, default: '' },
+    authorRole: { type: String, default: 'student' },
+    content: { type: String, default: '' },
+    createdAt: { type: String, default: '' },
+    updatedAt: { type: String, default: null },
+  },
+  { _id: false }
+);
+
 const discussionSchema = new mongoose.Schema(
   {
     id: { type: String, required: true },
@@ -57,6 +70,7 @@ const discussionSchema = new mongoose.Schema(
     content: { type: String, default: '' },
     createdAt: { type: String, default: '' },
     updatedAt: { type: String, default: null },
+    replies: { type: [discussionReplySchema], default: [] },
   },
   { _id: false }
 );
